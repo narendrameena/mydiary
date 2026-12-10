@@ -20,7 +20,8 @@ comes with no warranty. Keep your own backups.
   Drive through the Google Drive desktop app. The app never asks for your Google password.
 - **Writing help.** Spelling and grammar checking as you type, a *Check* button with one-click
   fixes, and *Reword*, which suggests better wording for a line or paragraph using the
-  language model built into the Mac.
+  language model built into the Mac. Suggestions use refined, polite British English by
+  default; British plain and American English can be chosen in Settings.
 - **Page style.** Justified or left-aligned text, first-line indent, paragraph spacing.
 - **Colour themes.** Five light, five dark, or follow the system. Liquid Glass surfaces on
   macOS 26 and newer.
@@ -185,4 +186,5 @@ The project is four Swift files and no dependencies:
 - An entry deleted on one Mac can come back from another Mac on the next sync.
 - Changing an entry file in another program while My Diary is open is overwritten by the
   app's next save.
-- Spelling and grammar checking follow the Mac's own language settings.
+- Spelling, grammar and *Reword* use the English chosen in Settings → Page style (British by
+  default), not the Mac's own language settings.

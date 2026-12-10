@@ -147,6 +147,14 @@ final class UIState: ObservableObject {
     @Published var confirmDelete = false
     @Published var deleteTarget: String?
     @Published var showSidebar = true
+    /// Variety of English used by Reword, spelling and grammar:
+    /// "british-posh" (default), "british-plain" or "american".
+    @Published var englishStyle: String = UserDefaults.standard.string(forKey: "englishStyle") ?? "british-posh" {
+        didSet {
+            UserDefaults.standard.set(englishStyle, forKey: "englishStyle")
+            WritingHelp.applyLanguage()
+        }
+    }
     // Page style (saved between launches)
     @Published var justified: Bool = UserDefaults.standard.bool(forKey: "pageJustified") {
         didSet { UserDefaults.standard.set(justified, forKey: "pageJustified") }

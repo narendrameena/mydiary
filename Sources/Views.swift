@@ -1351,6 +1351,19 @@ enum WritingHelp {
         let suggestions: [String]
     }
 
+    /// The dictionary language that matches the English style chosen in Settings.
+    static var languageCode: String {
+        UIState.shared.englishStyle == "american" ? "en_US" : "en_GB"
+    }
+
+    /// Makes spelling, grammar and automatic correction follow that variety of English
+    /// (so "colour" and "realise" are right, and "color" is flagged, in British mode).
+    static func applyLanguage() {
+        let checker = NSSpellChecker.shared
+        checker.automaticallyIdentifiesLanguages = false
+        _ = checker.setLanguage(languageCode)
+    }
+
     /// Checks the whole page for spelling and grammar and returns what it found.
     static func check() -> [Issue] {
         guard let tv = textView else { return [] }
@@ -1364,7 +1377,7 @@ enum WritingHelp {
             text,
             range: NSRange(location: 0, length: ns.length),
             types: types.rawValue,
-            options: nil,
+            options: [.orthography: NSOrthography.defaultOrthography(forLanguage: languageCode.replacingOccurrences(of: "_", with: "-"))],
             inSpellDocumentWithTag: tag,
             orthography: nil,
             wordCount: nil
@@ -1373,7 +1386,7 @@ enum WritingHelp {
         var found: [(NSRange, Bool, String, [String])] = []
         for r in results {
             if r.resultType == .spelling {
-                let guesses = checker.guesses(forWordRange: r.range, in: text, language: nil, inSpellDocumentWithTag: tag) ?? []
+                let guesses = checker.guesses(forWordRange: r.range, in: text, language: languageCode, inSpellDocumentWithTag: tag) ?? []
                 found.append((r.range, true, "This word may be misspelled.", Array(guesses.prefix(4))))
             } else if r.resultType == .grammar {
                 for detail in r.grammarDetails ?? [] {
@@ -1465,12 +1478,20 @@ enum WritingHelp {
 // MARK: - Rewording with the language model built into the Mac (runs on this Mac)
 
 enum Rewriter {
-    static let instructions = """
-    You help someone improve their personal diary. English is their second language. \
-    Rewrite the text they give you in clear, natural, correct English. Keep their meaning, \
-    their personal voice and feelings, and about the same length. Do not add facts, advice \
-    or comments. Reply with only the rewritten text, nothing else.
-    """
+    /// What the language model is told. The style comes from Settings; the default is
+    /// refined, polite British English.
+    static var instructions: String {
+        let base = "You help someone improve their personal diary. English is their second language. "
+        let rules = " Keep their meaning, their personal voice and feelings, the first person, and about the same length. Do not add facts, advice or comments. Reply with only the rewritten text, nothing else."
+        switch UIState.shared.englishStyle {
+        case "american":
+            return base + "Rewrite the text they give you in clear, natural, correct American English, with American spelling." + rules
+        case "british-plain":
+            return base + "Rewrite the text they give you in clear, natural, correct British English. Always use British spelling (colour, realise, organise, travelled, centre, programme) and British vocabulary and punctuation." + rules
+        default:
+            return base + "Rewrite the text they give you in polished, refined and polite British English, the way a well-educated, well-mannered British person would write in a private journal. Always use British spelling (colour, realise, organise, travelled, centre, programme), British vocabulary and idiom (for example 'rather', 'quite', 'I should like', 'a great deal'), and a courteous, graceful, understated tone. Prefer elegant, precise words to blunt or slangy ones, but stay warm and sincere: never stiff, pompous or old-fashioned." + rules
+        }
+    }
 
     static var available: Bool {
         #if canImport(FoundationModels)
@@ -1720,6 +1741,7 @@ struct PageTextView: NSViewRepresentable {
 
         // Writing help: red underline = spelling, green/blue underline = grammar.
         // Right-click an underlined word for suggestions.
+        WritingHelp.applyLanguage()
         tv.isContinuousSpellCheckingEnabled = true
         tv.isGrammarCheckingEnabled = true
         tv.isAutomaticSpellingCorrectionEnabled = true
@@ -1800,6 +1822,12 @@ struct SettingsView: View {
                     Text("Large").tag(16.0)
                 }
                 .frame(width: 300)
+                Picker("English for Reword, spelling and grammar", selection: $ui.englishStyle) {
+                    Text("British, refined and polite").tag("british-posh")
+                    Text("British, plain").tag("british-plain")
+                    Text("American").tag("american")
+                }
+                .frame(width: 420)
                 Text("Tab indents a line; with several lines selected, Tab and Shift+Tab move them in and out.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
